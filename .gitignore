@@ -1,0 +1,11 @@
+.env
+.venv/
+__pycache__/
+*.pyc
+.streamlit/secrets.toml
+node_modules/
+dist/
+*.db
+.pytest_cache/
+.coverage
+
