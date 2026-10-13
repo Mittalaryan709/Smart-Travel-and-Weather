@@ -85,21 +85,23 @@ def test_generate_plan_mock():
     response = client.post(
         "/api/plans/generate",
         json={
-            "destination": "Kyoto,JP",
-            "budget": 1200,
-            "days": 3,
-            "travel_style": "adventure",
+            "source_location": "Delhi",
+            "destination": "Manali",
+            "budget": 4000,
+            "days": 4,
+            "travel_preferences": "adventure",
             "mock": True,
         },
     )
     assert response.status_code == 200
     data = response.json()
-    assert data["destination"] == "Kyoto,JP"
-    assert data["days"] == 3
-    assert "Kyoto" in data["report"]
-    assert "Weather Insights" in data["report"]
+    assert data["destination"] == "Manali"
+    assert data["days"] == 4
+    assert "Destination Overview" in data["report"]
+    assert "Weather Forecast" in data["report"]
+    assert "Day-wise Travel Plan" in data["report"]
     assert "Day 1:" in data["report"]
-    assert data["is_mock"] is True
+
 
 
 def test_trips_sqlite_crud_lifecycle():

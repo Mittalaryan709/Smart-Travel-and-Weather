@@ -4,26 +4,20 @@ Pydantic schemas for FastAPI requests and responses.
 
 from __future__ import annotations
 
-from typing import Literal, Optional
+from typing import Optional
 from pydantic import BaseModel, Field, field_validator
-
-TravelStyle = Literal[
-    "luxury",
-    "budget",
-    "adventure",
-    "family",
-    "solo",
-    "business",
-    "romantic",
-]
 
 
 class TripGenerateRequest(BaseModel):
+    source_location: Optional[str] = Field(
+        default="delhi",
+        description="Source/departure location (e.g. Delhi)",
+    )
     destination: str = Field(
         ...,
         min_length=1,
         max_length=120,
-        description="Destination city and optional country code (e.g. Lisbon,PT or Tokyo)",
+        description="Destination city (e.g. Manali or Delhi)",
     )
     budget: float = Field(
         ...,
@@ -36,13 +30,17 @@ class TripGenerateRequest(BaseModel):
         le=60,
         description="Duration of the trip in days (1-60)",
     )
-    travel_style: TravelStyle = Field(
-        default="budget",
-        description="Travel style category",
+    travel_preferences: Optional[str] = Field(
+        default="adventure",
+        description="Travel preferences or style (e.g. adventure, luxury, family)",
+    )
+    travel_style: Optional[str] = Field(
+        default=None,
+        description="Backwards compatibility alias for travel_preferences",
     )
     mock: Optional[bool] = Field(
         default=False,
-        description="If True, returns simulated multi-agent plan for fast testing/offline",
+        description="Force simulation mode",
     )
 
     @field_validator("destination")
@@ -58,7 +56,9 @@ class TripSaveRequest(BaseModel):
     destination: str = Field(..., min_length=1, max_length=120)
     budget: float = Field(..., ge=0)
     days: int = Field(..., ge=1, le=60)
-    travel_style: str = Field(...)
+    travel_style: Optional[str] = "adventure"
+    travel_preferences: Optional[str] = "adventure"
+    source_location: Optional[str] = "delhi"
     report: str = Field(..., min_length=1)
 
 
@@ -73,10 +73,11 @@ class TripResponse(BaseModel):
 
 
 class PlanGenerateResponse(BaseModel):
+    source_location: str
     destination: str
     budget: float
     days: int
-    travel_style: str
+    travel_preferences: str
     report: str
     execution_time_seconds: float
     is_mock: bool = False

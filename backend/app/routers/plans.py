@@ -1,5 +1,5 @@
 """
-Plan generation endpoint connecting to CrewAI multi-agent workflow.
+Plan generation endpoint connecting to travel planner service.
 """
 
 from __future__ import annotations
@@ -15,18 +15,18 @@ router = APIRouter(prefix="/api/plans", tags=["plans"])
 
 @router.post("/generate", response_model=PlanGenerateResponse)
 def generate_travel_plan(payload: TripGenerateRequest) -> PlanGenerateResponse:
-    """
-    Trigger the multi-agent travel planning workflow.
-    Agents: Weather -> Budget -> Planner -> Final Synthesizer.
-    """
     start_time = time.perf_counter()
+
+    pref = payload.travel_preferences or payload.travel_style or "adventure"
+    src = payload.source_location or "Delhi"
 
     try:
         report, is_mock = plan_trip(
             destination=payload.destination,
             budget=payload.budget,
             days=payload.days,
-            travel_style=payload.travel_style,
+            travel_preferences=pref,
+            source_location=src,
             force_mock=bool(payload.mock),
         )
     except Exception as exc:
@@ -38,10 +38,11 @@ def generate_travel_plan(payload: TripGenerateRequest) -> PlanGenerateResponse:
     duration = time.perf_counter() - start_time
 
     return PlanGenerateResponse(
+        source_location=src,
         destination=payload.destination,
         budget=payload.budget,
         days=payload.days,
-        travel_style=payload.travel_style,
+        travel_preferences=pref,
         report=report,
         execution_time_seconds=round(duration, 2),
         is_mock=is_mock,
