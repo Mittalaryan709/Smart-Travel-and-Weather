@@ -1,148 +1,148 @@
-# AI Multi-Agent Travel Planner
+# AI Multi-Agent Travel Planner & Weather
 
-A **Streamlit** app that plans trips using **CrewAI** multi-agent collaboration, **LangChain** `ChatGroq` (Groq LLM), and live **OpenWeatherMap** forecasts.
+An upgraded full-stack intelligent travel planner powered by a **React + TypeScript** frontend, a **FastAPI** REST backend, **SQLite** database persistence, and a sequential **CrewAI** multi-agent workflow (Weather, Budget, Planner, Executive Editor) using **Groq (LLaMA 3.1)** and **OpenWeatherMap**.
 
-## Features
+The legacy **Streamlit** application (`app.py`) is also preserved and remains fully functional.
 
-- **User inputs**: destination, budget, days, travel style
-- **Real weather**: current conditions + 5-day / 3-hour forecast (summarized per day)
-- **Multi-agent pipeline** (sequential): Weather → Budget → Planner → Final editor
-- **Budget tool**: heuristic per-day cost buckets + trip total range (the LLM interprets and optimizes)
-- **Streamlit UI**: wide layout, loading spinner, structured Markdown output, sidebar help
+---
 
-## Project structure
+## Architecture Overview
 
 ```
-travel_planner_ai/
-├── agents/
+                      ┌──────────────────────────────────────────────┐
+                      │          React + TypeScript Frontend         │
+                      │          (Vite + Tailwind / Modern UI)       │
+                      │  - Travel Planning Form                      │
+                      │  - Agent Progression Indicator               │
+                      │  - Markdown Itinerary Viewer & Exporter      │
+                      │  - Saved Trips History Manager (SQLite)      │
+                      └──────────────────────┬───────────────────────┘
+                                             │ HTTP / JSON
+                                             ▼
+                      ┌──────────────────────────────────────────────┐
+                      │             FastAPI Backend (REST API)       │
+                      │  - POST /api/plans/generate                  │
+                      │  - GET/POST/DELETE /api/trips (SQLite)       │
+                      │  - GET /api/health & /api/settings/status    │
+                      └──────────────┬──────────────────┬────────────┘
+                                     │                  │
+                     SQLite Storage  ▼                  ▼ Multi-Agent Orchestration
+                      ┌──────────────────────┐  ┌────────────────────────────────────┐
+                      │ trips.db (SQLite)    │  │ Existing CrewAI Agents & Tools     │
+                      │ - id, destination,   │  │ - Weather Agent (OpenWeatherMap)   │
+                      │   budget, days,      │  │ - Budget Agent (Cost Calculator)   │
+                      │   travel_style,      │  │ - Planner Agent (Itinerary Plan)   │
+                      │   report, created_at │  │ - Final Agent (Markdown Synthesis) │
+                      └──────────────────────┘  └────────────────────────────────────┘
+```
+
+---
+
+## Project Structure
+
+```
+Smart-Travel-and-Weather/
+├── backend/
+│   ├── app/
+│   │   ├── database.py       # SQLite connection, schema & CRUD queries
+│   │   ├── main.py           # FastAPI entry point & CORS
+│   │   ├── models.py         # Pydantic schemas & validation
+│   │   ├── routers/
+│   │   │   ├── health.py     # Health & configuration status endpoints
+│   │   │   ├── plans.py      # Plan generation router
+│   │   │   └── trips.py      # SQLite trips CRUD endpoints
+│   │   └── services/
+│   │       └── crew_service.py # CrewAI runner & simulation fallback
+│   └── tests/
+│       └── test_api.py       # Pytest automated API & SQLite tests
+├── frontend/
+│   ├── src/
+│   │   ├── components/       # Header, TripForm, ItineraryView, SavedTripsModal
+│   │   ├── services/api.ts   # Frontend API client
+│   │   ├── types.ts          # TypeScript interfaces
+│   │   ├── App.tsx           # Main application view
+│   │   └── main.tsx
+│   ├── package.json
+│   └── vite.config.ts        # Vite config with backend proxy
+├── agents/                   # Preserved CrewAI agents
 │   ├── weather_agent.py
 │   ├── budget_agent.py
 │   ├── planner_agent.py
 │   └── final_agent.py
-├── tools/
+├── tools/                    # Preserved tools
 │   ├── weather_tool.py
 │   └── cost_calculator.py
-├── tasks/
+├── tasks/                    # Preserved tasks & Crew builder
 │   └── travel_tasks.py
-├── config/
+├── config/                   # Preserved settings
 │   └── settings.py
-├── app.py
+├── app.py                    # Preserved Streamlit UI
 ├── requirements.txt
 ├── .env.example
 └── README.md
 ```
 
-## Python version
+---
 
-CrewAI currently publishes wheels for **Python 3.10 through 3.13**. If you are on **Python 3.14+**, create a **3.13** (or 3.12) virtual environment first; otherwise `pip install crewai` may fail.
+## Getting Started
 
-## Setup
+### 1. Prerequisites
+- **Python**: 3.10 to 3.13 (Python 3.12 recommended; configured in `.venv`)
+- **Node.js**: v18+ (tested on v24)
+- **Git**
 
-### 1) Create a virtual environment (recommended)
+### 2. Environment Setup
 
+Copy `.env.example` to `.env` and insert your API keys (optional for simulation mode):
 ```bash
-cd travel_planner_ai
-python -m venv .venv
+cp .env.example .env
 ```
+- `GROQ_API_KEY`: Groq API key (from https://console.groq.com/)
+- `WEATHER_API_KEY`: OpenWeatherMap API key (from https://openweathermap.org/)
 
-Activate:
+> Note: If API keys are not provided, the system seamlessly operates in **simulation fallback mode** using deterministic heuristic tools, enabling offline development and testing.
 
-- **Windows (PowerShell)**: `.\.venv\Scripts\Activate.ps1`
-- **macOS/Linux**: `source .venv/bin/activate`
+---
 
-### 2) Install dependencies
+## Running the Application
 
-```bash
-pip install -r requirements.txt
+### Option A: Modern Full-Stack (React + FastAPI) - Recommended
+
+**Terminal 1 — Run Backend (FastAPI):**
+```powershell
+.\.venv\Scripts\Activate.ps1
+uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
 ```
+- API is live at: `http://127.0.0.1:8000`
+- Interactive Swagger docs at: `http://127.0.0.1:8000/docs`
 
-### 3) Configure API keys
+**Terminal 2 — Run Frontend (React + TypeScript):**
+```powershell
+cd frontend
+npm run dev
+```
+- Web UI is live at: `http://127.0.0.1:5173`
 
-Create a `.env` file in `travel_planner_ai/` (you can start from `.env.example`) and fill in keys:
+---
 
-- **Groq**: `GROQ_API_KEY` from the Groq console
-- **OpenWeatherMap**: `WEATHER_API_KEY` from OpenWeatherMap
+### Option B: Legacy Streamlit Application
 
-### 4) Run the app
-
-```bash
+```powershell
+.\.venv\Scripts\Activate.ps1
 streamlit run app.py
 ```
 
-## API integration steps
+---
 
-### Groq (LLM)
+## Running Tests
 
-This project uses LangChain’s Groq chat model:
+Run the automated test suite verifying health checks, validation constraints, and SQLite persistence:
 
-- Package: `langchain-groq`
-- Class: `ChatGroq`
-- Model default: `llama3-70b-8192` (configured in `config/settings.py`)
+```powershell
+.\.venv\Scripts\pytest backend/tests/test_api.py -v
+```
 
-### OpenWeatherMap (Weather)
-
-The weather tool performs:
-
-1. **Geocoding**: `GET https://api.openweathermap.org/geo/1.0/direct?q=<city>&appid=<key>`
-2. **Current weather**: `GET https://api.openweathermap.org/data/2.5/weather?lat=...&lon=...&units=metric&appid=<key>`
-3. **Forecast**: `GET https://api.openweathermap.org/data/2.5/forecast?lat=...&lon=...&units=metric&appid=<key>`
-
-Network calls use **httpx** with **tenacity** retries for transient transport/timeouts.
-
-## Example output shape
-
-The final agent is instructed to output Markdown with headings like:
-
-- `## Executive summary`
-- `## Weather insights & best windows`
-- `## Packing checklist`
-- `## Budget breakdown`
-- `## Daily itinerary`
-- `## Local food recommendations`
-- `## Transport suggestions`
-- `## Travel tips`
-- `## Emergency essentials`
-
-Exact wording will vary by destination and model output.
-
-## Architecture notes (how the pieces fit)
-
-### How CrewAI agents “communicate”
-
-CrewAI collaboration here is **sequential** (`Process.sequential`):
-
-- Each **Task** completes and produces an output artifact.
-- Downstream tasks include `context=[...]` so CrewAI **injects prior task outputs into the prompt** of the next agent.
-- This is not free-form chat between agents; it’s a **handoff chain** where later agents must stay consistent with earlier specialist outputs.
-
-### How LangChain integrates with Groq
-
-`langchain_groq.ChatGroq` implements LangChain’s chat-model interface and calls Groq’s HTTP API using `GROQ_API_KEY`. CrewAI agents accept this object as `llm=...`, so tool calling / reasoning is executed by the same LangChain-compatible stack CrewAI expects.
-
-### How weather data is processed
-
-`tools/weather_tool.py` fetches JSON from OpenWeatherMap, then **compresses** it into:
-
-- a compact “current conditions” section
-- a **day-bucketed** forecast summary (rolled up from 3-hour samples)
-
-That text is what the Weather Agent sees, reducing hallucinated numbers.
-
-### How itinerary generation works
-
-The Planner Agent does **not** call external POI APIs in this repo. It uses:
-
-- the user’s constraints (days/style/budget)
-- **context** from Weather + Budget tasks
-
-…to generate a plausible schedule. Treat venue names as **suggestions** and verify hours, tickets, and closures before booking.
-
-## Troubleshooting
-
-- **Import errors**: run Streamlit with `app.py` path so the folder bootstrap in `app.py` can add this directory to `sys.path`.
-- **Ambiguous destination**: use `City,CountryCode` (example: `Portland,US` vs `Portland,OR` is still ambiguous—prefer `Portland,US` plus state context in the destination string if needed).
-- **Model unavailable**: update `groq_model` in `config/settings.py` to a currently supported Groq model name.
+---
 
 ## License
-
 Use and modify freely for learning and product prototyping.
